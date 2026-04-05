@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subsoccer Scoreboard</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Контакты */
+.contacts {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    color: white;
+    font-size: 14px;
+    background: rgba(0,0,0,0.5);
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+.contacts a {
+    color: #fff;
+    text-decoration: underline;
+}
+
+/* Табло */
+.scoreboard {
+    height: 100px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #111;
+    color: white;
+    font-size: 22px;
+    flex-direction: column;
+}
+
+.top-row {
+    display: flex;
+    width: 100%;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.controls {
+    margin-top: 5px;
+}
+
+button, select {
+    font-size: 16px;
+    padding: 5px 10px;
+    margin: 2px;
+}
+
+.timer {
+    font-size: 26px;
+}
+
+/* Поле */
+.field {
+    flex: 1;
+    display: flex;
+}
+
+.side {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 40px;
+    color: white;
+    user-select: none;
+    transition: transform 0.1s, opacity 0.1s;
+}
+
+.side:active {
+    transform: scale(0.95);
+    opacity: 0.8;
+}
+
+.blue {
+    background: #2196f3;
+}
+
+.red {
+    background: #f44336;
+}
+</style>
+</head>
+
+<body>
+
+<div class="contacts">
+    📞 <a href="tel:+77066837052">+7 706 683 7052</a><br>
+    📸 <a href="https://instagram.com/subsoccer.kaz" target="_blank">subsoccer.kaz</a>
+</div>
+
+<div class="scoreboard">
+    <div class="top-row">
+        <div>🔵 <span id="blueScore">0</span></div>
+        <div class="timer" id="timer">02:00</div>
+        <div>🔴 <span id="redScore">0</span></div>
+    </div>
+
+    <div class="controls">
+        <select id="timeSelect">
+            <option value="60">1 минута</option>
+            <option value="120" selected>2 минуты</option>
+            <option value="300">5 минут</option>
+        </select>
+        <button onclick="startGame()">Старт</button>
+        <button onclick="resetGame()">Рестарт</button>
+    </div>
+</div>
+
+<div class="field">
+    <div class="side blue" onclick="addScore('blue')"></div>
+    <div class="side red" onclick="addScore('red')"></div>
+</div>
+
+<script>
+let blueScore = 0;
+let redScore = 0;
+let timeLeft = 120;
+let timerInterval = null;
+let gameRunning = false;
+
+// звук
+function playSound() {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(400, ctx.currentTime);
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.05);
+}
+
+// вибрация
+function vibrate() {
+    if (navigator.vibrate) {
+        navigator.vibrate(50);
+    }
+}
+
+function addScore(team) {
+    if (!gameRunning) return;
+
+    playSound();
+    vibrate();
+
+    if (team === 'blue') {
+        blueScore++;
+        document.getElementById('blueScore').innerText = blueScore;
+    } else {
+        redScore++;
+        document.getElementById('redScore').innerText = redScore;
+    }
+}
+
+function updateTimer() {
+    let minutes = Math.floor(timeLeft / 60);
+    let seconds = timeLeft % 60;
+
+    document.getElementById('timer').innerText =
+        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+    if (timeLeft > 0) {
+        timeLeft--;
+    } else {
+        clearInterval(timerInterval);
+        gameRunning = false;
+
+        let winner = "Ничья!";
+        if (blueScore > redScore) winner = "Победа СИНИХ!";
+        if (redScore > blueScore) winner = "Победа КРАСНЫХ!";
+
+        setTimeout(() => {
+            alert("Игра окончена!\n" + winner);
+        }, 100);
+    }
+}
+
+function startGame() {
+    if (timerInterval) clearInterval(timerInterval);
+
+    timeLeft = parseInt(document.getElementById('timeSelect').value);
+    gameRunning = true;
+
+    updateTimer();
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function resetGame() {
+    blueScore = 0;
+    redScore = 0;
+    gameRunning = false;
+
+    document.getElementById('blueScore').innerText = 0;
+    document.getElementById('redScore').innerText = 0;
+
+    if (timerInterval) clearInterval(timerInterval);
+
+    timeLeft = parseInt(document.getElementById('timeSelect').value);
+    updateTimer();
+}
+
+updateTimer();
+</script>
+
+</body>
+</html>
